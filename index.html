@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark" data-scheme="dark" data-palette="aurora">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>XenCASH — Finanzas personales</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+<!-- Filtros SVG: refracción líquida del fondo y grano esmerilado -->
+<svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="xc-refract" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.008 0.014" numOctaves="2" seed="11" result="noise">
+        <animate attributeName="baseFrequency" dur="48s" values="0.008 0.014;0.011 0.010;0.008 0.014" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="70" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="xc-blob" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.004 0.007" numOctaves="2" seed="5" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="46" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="xc-lens" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feTurbulence type="turbulence" baseFrequency="0.02" numOctaves="1" seed="3" result="t"/>
+      <feDisplacementMap in="SourceGraphic" in2="t" scale="8" xChannelSelector="R" yChannelSelector="B"/>
+    </filter>
+  </defs>
+</svg>
+
+<!-- Iluminación ambiental y profundidad espacial -->
+<div class="ambient" aria-hidden="true">
+  <div class="ambient__photo" id="ambient-photo"></div>
+  <div class="ambient__orbs">
+    <i class="orb orb--a"></i><i class="orb orb--b"></i><i class="orb orb--c"></i><i class="orb orb--d"></i>
+  </div>
+  <div class="ambient__spheres">
+    <i class="sphere sphere--1"></i><i class="sphere sphere--2"></i><i class="sphere sphere--3"></i><i class="sphere sphere--4"></i><i class="sphere sphere--5"></i>
+  </div>
+  <div class="ambient__grid"></div>
+  <div class="ambient__scrim"></div>
+  <div class="ambient__vignette"></div>
+</div>
+
+<div class="app" id="app">
+
+  <!-- ===== Barra lateral (escritorio / laptop / tablet) ===== -->
+  <aside class="sidebar glass glass--deep" id="sidebar" aria-label="Navegación principal">
+    <a class="brand" href="#/inicio" aria-label="XenCASH, ir al inicio">
+      <img class="brand__mark" src="assets/logo.svg" alt="" width="36" height="36">
+      <span class="brand__name">Xen<b>CASH</b></span>
+    </a>
+    <nav class="nav" id="nav-main"></nav>
+    <div class="sidebar__foot">
+      <div class="demo-pill" title="Los datos que ves son de demostración">
+        <span class="demo-pill__dot"></span><span class="demo-pill__txt">Datos demo</span>
+      </div>
+      <span class="version">v0.1 · Fase 1</span>
+    </div>
+  </aside>
+
+  <!-- ===== Contenido ===== -->
+  <div class="main">
+    <header class="topbar glass glass--thin">
+      <div class="topbar__title">
+        <p class="eyebrow" id="topbar-eyebrow">XenCASH</p>
+        <h1 id="topbar-title">Inicio</h1>
+      </div>
+      <div class="topbar__actions">
+        <button class="icon-btn" id="btn-theme" type="button" aria-label="Cambiar tema"></button>
+        <button class="icon-btn" id="btn-notifs" type="button" aria-label="Notificaciones" data-open-modal="modal-notifs">
+          <span data-icon="bell"></span><span class="badge-dot" id="notif-dot"></span>
+        </button>
+      </div>
+    </header>
+
+    <div class="demo-banner glass glass--thin" role="note">
+      <span data-icon="info"></span>
+      <p><strong>Versión visual (Fase 1).</strong> Todo lo que ves son <b>datos de demostración</b>, no son tus datos reales. Los botones marcados con <span class="pending-chip">Fase 2</span> aún no tienen lógica.</p>
+    </div>
+
+    <main class="views" id="views" tabindex="-1">
+
+      <!-- ===== INICIO ===== -->
+      <section class="view" id="view-inicio" data-view="inicio" aria-labelledby="topbar-title">
+        <div class="hero glass glass--raised glass--tint" id="hero-total">
+          <div class="hero__main">
+            <p class="eyebrow">Dinero total <span class="tag-demo">DEMO</span></p>
+            <p class="hero__amount" id="dash-total">—</p>
+            <p class="hero__sub">Disponible + ahorrado. Las deudas no se descuentan hasta pagarlas.</p>
+          </div>
+          <div class="hero__split">
+            <div class="mini glass glass--thin"><span class="mini__label">Disponible</span><b id="dash-available">—</b></div>
+            <div class="mini glass glass--thin"><span class="mini__label">Ahorrado</span><b id="dash-savings">—</b></div>
+            <div class="mini glass glass--thin mini--warn"><span class="mini__label">Deudas pendientes</span><b id="dash-debts">—</b></div>
+          </div>
+          <div class="hero__bar" aria-hidden="true"><i id="dash-bar-av"></i><i id="dash-bar-sv"></i></div>
+        </div>
+
+        <div class="actions" role="group" aria-label="Acciones principales">
+          <button class="action glass" type="button" data-open-modal="modal-add-money"><span class="action__ic" data-icon="plus"></span><span>Agregar dinero</span></button>
+          <button class="action glass" type="button" data-open-modal="modal-expense"><span class="action__ic" data-icon="minus"></span><span>Registrar gasto</span></button>
+          <button class="action glass" type="button" data-open-modal="modal-transfer"><span class="action__ic" data-icon="arrow-right-left"></span><span>Transferir a ahorros</span></button>
+          <button class="action glass" type="button" data-open-modal="modal-debt"><span class="action__ic" data-icon="credit-card"></span><span>Registrar deuda</span></button>
+        </div>
+
+        <div class="grid grid--3">
+          <article class="card glass">
+            <header class="card__head"><h2>Próximos cobros</h2><a class="link" href="#/ingresos">Ver todo</a></header>
+            <ul class="list" id="dash-incomes"></ul>
+          </article>
+          <article class="card glass">
+            <header class="card__head"><h2>Próximos vencimientos</h2><a class="link" href="#/deudas">Ver todo</a></header>
+            <ul class="list" id="dash-dues"></ul>
+          </article>
+          <article class="card glass">
+            <header class="card__head"><h2>Últimos movimientos</h2><a class="link" href="#/historial">Ver todo</a></header>
+            <ul class="list" id="dash-moves"></ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- ===== AHORROS ===== -->
+      <section class="view" id="view-ahorros" data-view="ahorros" hidden>
+        <div class="view__head">
+          <div><h2 class="view__title">Ahorros</h2><p class="view__sub">Tus metas y el dinero que ya apartaste.</p></div>
+          <div class="view__cta">
+            <button class="btn btn--ghost" type="button" data-open-modal="modal-transfer"><span data-icon="arrow-right-left"></span>Transferir</button>
+            <button class="btn" type="button" data-open-modal="modal-goal"><span data-icon="plus"></span>Nueva meta</button>
+          </div>
+        </div>
+        <div class="grid grid--split">
+          <article class="card glass glass--tint stat-card">
+            <p class="eyebrow">Total ahorrado <span class="tag-demo">DEMO</span></p>
+            <p class="stat-card__value" id="sv-total">—</p>
+            <p class="muted" id="sv-sub"></p>
+            <div class="info-panel"><span data-icon="info"></span><p>El cálculo de progreso y las transferencias reales llegan en la Fase 2.</p></div>
+          </article>
+          <div class="grid grid--2" id="sv-goals"></div>
+        </div>
+      </section>
+
+      <!-- ===== DEUDAS ===== -->
+      <section class="view" id="view-deudas" data-view="deudas" hidden>
+        <div class="view__head">
+          <div><h2 class="view__title">Deudas</h2><p class="view__sub">Lo que debes y cuándo vence.</p></div>
+          <div class="view__cta"><button class="btn" type="button" data-open-modal="modal-debt"><span data-icon="plus"></span>Registrar deuda</button></div>
+        </div>
+        <div class="grid grid--split">
+          <article class="card glass glass--tint stat-card">
+            <p class="eyebrow">Pendiente total <span class="tag-demo">DEMO</span></p>
+            <p class="stat-card__value stat-card__value--warn" id="db-total">—</p>
+            <p class="muted" id="db-sub"></p>
+            <div class="info-panel"><span data-icon="info"></span><p>Una deuda solo se descuenta del dinero cuando se registra su pago (Fase 2).</p></div>
+          </article>
+          <article class="card glass"><header class="card__head"><h2>Listado</h2></header><ul class="list list--roomy" id="db-list"></ul></article>
+        </div>
+      </section>
+
+      <!-- ===== INGRESOS ===== -->
+      <section class="view" id="view-ingresos" data-view="ingresos" hidden>
+        <div class="view__head">
+          <div><h2 class="view__title">Ingresos</h2><p class="view__sub">Cobros esperados y dinero ya recibido.</p></div>
+          <div class="view__cta"><button class="btn" type="button" data-open-modal="modal-income"><span data-icon="plus"></span>Nuevo ingreso</button></div>
+        </div>
+        <div class="grid grid--split">
+          <article class="card glass glass--tint stat-card">
+            <p class="eyebrow">Por cobrar <span class="tag-demo">DEMO</span></p>
+            <p class="stat-card__value" id="in-total">—</p>
+            <p class="muted" id="in-sub"></p>
+            <div class="info-panel"><span data-icon="info"></span><p>Un ingreso esperado no suma al dinero hasta confirmar el cobro (Fase 2).</p></div>
+          </article>
+          <article class="card glass">
+            <header class="card__head"><h2>Listado</h2>
+              <div class="seg" id="in-filter" role="tablist" aria-label="Filtrar ingresos">
+                <button type="button" class="seg__btn is-active" data-f="all">Todos</button>
+                <button type="button" class="seg__btn" data-f="expected">Esperados</button>
+                <button type="button" class="seg__btn" data-f="received">Recibidos</button>
+              </div>
+            </header>
+            <ul class="list list--roomy" id="in-list"></ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- ===== CALENDARIO ===== -->
+      <section class="view" id="view-calendario" data-view="calendario" hidden>
+        <div class="view__head">
+          <div><h2 class="view__title">Calendario</h2><p class="view__sub">Cobros y vencimientos en un vistazo.</p></div>
+          <div class="view__cta"><button class="btn" type="button" data-open-modal="modal-event"><span data-icon="plus"></span>Nuevo recordatorio</button></div>
+        </div>
+        <div class="grid grid--split grid--split-wide">
+          <article class="card glass cal">
+            <header class="cal__head">
+              <button class="icon-btn" id="cal-prev" type="button" aria-label="Mes anterior"><span data-icon="chevron-left"></span></button>
+              <h2 id="cal-title">—</h2>
+              <button class="icon-btn" id="cal-next" type="button" aria-label="Mes siguiente"><span data-icon="chevron-right"></span></button>
+            </header>
+            <div class="cal__dow" id="cal-dow"></div>
+            <div class="cal__grid" id="cal-grid"></div>
+            <div class="legend"><span><i class="dot dot--in"></i>Cobro</span><span><i class="dot dot--out"></i>Vencimiento</span></div>
+          </article>
+          <article class="card glass">
+            <header class="card__head"><h2 id="cal-day-title">Este mes</h2></header>
+            <ul class="list list--roomy" id="cal-list"></ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- ===== HISTORIAL ===== -->
+      <section class="view" id="view-historial" data-view="historial" hidden>
+        <div class="view__head">
+          <div><h2 class="view__title">Historial</h2><p class="view__sub">Todos los movimientos, del más reciente al más antiguo.</p></div>
+          <div class="view__cta"><button class="btn btn--ghost" type="button" data-pending="Exportar historial (CSV/JSON)"><span data-icon="download"></span>Exportar<span class="pending-chip">Fase 2</span></button></div>
+        </div>
+        <article class="card glass">
+          <header class="card__head card__head--wrap">
+            <label class="search glass glass--thin"><span data-icon="search"></span><input type="search" id="hi-search" placeholder="Buscar movimiento…" autocomplete="off"></label>
+            <div class="seg" id="hi-filter" role="tablist" aria-label="Filtrar movimientos">
+              <button type="button" class="seg__btn is-active" data-f="all">Todos</button>
+              <button type="button" class="seg__btn" data-f="in">Ingresos</button>
+              <button type="button" class="seg__btn" data-f="out">Gastos</button>
+              <button type="button" class="seg__btn" data-f="save">Ahorro</button>
+              <button type="button" class="seg__btn" data-f="debt">Deudas</button>
+            </div>
+          </header>
+          <ul class="list list--roomy" id="hi-list"></ul>
+        </article>
+      </section>
+
+      <!-- ===== CONFIGURACIÓN ===== -->
+      <section class="view" id="view-configuracion" data-view="configuracion" hidden>
+        <div class="view__head">
+          <div><h2 class="view__title">Configuración</h2><p class="view__sub">Apariencia y datos de la aplicación.</p></div>
+        </div>
+        <div class="grid grid--2">
+          <article class="card glass">
+            <header class="card__head"><h2>Apariencia</h2></header>
+            <div class="field">
+              <span class="field__label">Tema</span>
+              <div class="seg" id="set-theme" role="radiogroup" aria-label="Tema">
+                <button type="button" class="seg__btn" data-v="auto">Sistema</button>
+                <button type="button" class="seg__btn" data-v="light">Claro</button>
+                <button type="button" class="seg__btn" data-v="dark">Oscuro</button>
+              </div>
+            </div>
+            <div class="field">
+              <span class="field__label">Paleta de color</span>
+              <div class="palettes" id="set-palette" role="radiogroup" aria-label="Paleta de color">
+                <button type="button" class="palette" data-v="aurora" role="radio"><i class="palette__sw" style="--a:#ff5fa2;--b:#ff9a4d;--c:#7a4bff"></i><span>Aurora</span></button>
+                <button type="button" class="palette" data-v="cobalto" role="radio"><i class="palette__sw" style="--a:#1f6bff;--b:#38c8ff;--c:#6a35ff"></i><span>Cobalto</span></button>
+                <button type="button" class="palette" data-v="pastel" role="radio"><i class="palette__sw" style="--a:#ff9fd6;--b:#8fd3ff;--c:#b9a5ff"></i><span>Pastel</span></button>
+              </div>
+            </div>
+            <label class="switch-row">
+              <span><b>Reducir movimiento</b><small>Detiene la animación del fondo líquido.</small></span>
+              <input class="switch" type="checkbox" id="set-motion" role="switch">
+            </label>
+          </article>
+          <article class="card glass" id="card-bg">
+            <header class="card__head"><h2>Fondo</h2></header>
+            <div class="field">
+              <span class="field__label">Tipo de fondo</span>
+              <div class="seg" id="set-bg-mode" role="radiogroup" aria-label="Tipo de fondo">
+                <button type="button" class="seg__btn" data-v="palette">Paleta y esferas</button>
+                <button type="button" class="seg__btn" data-v="image">Mi imagen</button>
+              </div>
+            </div>
+            <div class="bg-pick">
+              <div class="bg-pick__thumb" id="bg-preview" aria-hidden="true"><span data-icon="image"></span></div>
+              <div class="bg-pick__txt">
+                <label class="btn btn--ghost" for="set-bg-file"><span data-icon="upload"></span>Elegir imagen…</label>
+                <input type="file" id="set-bg-file" accept="image/*" hidden>
+                <small class="muted" id="bg-hint">Tu imagen se guarda solo en este navegador.</small>
+              </div>
+            </div>
+            <label class="range-row"><span><b>Desenfoque</b><output id="out-bg-blur">18 px</output></span>
+              <input class="range" type="range" id="set-bg-blur" min="0" max="48" step="1" value="18"></label>
+            <label class="range-row"><span><b>Velo de contraste</b><output id="out-bg-dim">30 %</output></span>
+              <input class="range" type="range" id="set-bg-dim" min="0" max="80" step="1" value="30"></label>
+            <label class="switch-row">
+              <span><b>Mantener las esferas de cristal</b><small>Las dibuja sobre tu imagen, más tenues.</small></span>
+              <input class="switch" type="checkbox" id="set-bg-spheres" role="switch">
+            </label>
+            <button class="btn btn--danger" type="button" id="set-bg-clear" hidden><span data-icon="trash-2"></span>Quitar imagen</button>
+          </article>
+          <article class="card glass">
+            <header class="card__head"><h2>Vista previa de diseño</h2></header>
+            <label class="switch-row">
+              <span><b>Previsualizar estados vacíos</b><small>Muestra cómo se ve cada módulo sin datos.</small></span>
+              <input class="switch" type="checkbox" id="set-empty" role="switch">
+            </label>
+            <label class="switch-row">
+              <span><b>Mostrar etiquetas DEMO</b><small>Identifica los datos de demostración.</small></span>
+              <input class="switch" type="checkbox" id="set-demotags" role="switch" checked>
+            </label>
+          </article>
+          <article class="card glass">
+            <header class="card__head"><h2>Moneda</h2></header>
+            <div class="field"><span class="field__label">Moneda base</span><div class="static-value">USD · Dólar estadounidense</div></div>
+            <div class="info-panel"><span data-icon="info"></span><p>El equivalente en bolívares y la selección de tasa llegan en una fase posterior.</p></div>
+          </article>
+          <article class="card glass">
+            <header class="card__head"><h2>Datos</h2></header>
+            <p class="muted">Almacenamiento local en este navegador (<code>localStorage</code>). Nada sale de tu equipo.</p>
+            <div class="stack">
+              <button class="btn btn--ghost" type="button" data-pending="Exportar copia de seguridad"><span data-icon="download"></span>Exportar copia<span class="pending-chip">Fase 2</span></button>
+              <button class="btn btn--ghost" type="button" data-pending="Importar copia de seguridad"><span data-icon="upload"></span>Importar copia<span class="pending-chip">Fase 2</span></button>
+              <button class="btn btn--danger" type="button" data-open-modal="modal-confirm" data-confirm-title="Restablecer datos de demostración" data-confirm-text="Se volverán a generar los datos de demostración y se descartarán los cambios de esta vista previa." data-confirm-action="reset-demo" data-confirm-label="Restablecer"><span data-icon="trash-2"></span>Restablecer demo</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===== Dock móvil ===== -->
+  <nav class="dock glass glass--deep" id="dock" aria-label="Navegación móvil"></nav>
+</div>
+
+<!-- ===================== MODALES ===================== -->
+<div class="modal" id="modal-add-money" hidden role="dialog" aria-modal="true" aria-labelledby="t-add-money">
+  <div class="modal__scrim" data-close></div>
+  <form class="modal__panel glass glass--raised" data-form="Agregar dinero" novalidate>
+    <header class="modal__head"><h2 id="t-add-money">Agregar dinero</h2><button class="icon-btn" type="button" data-close aria-label="Cerrar"><span data-icon="x"></span></button></header>
+    <div class="modal__body">
+      <label class="field"><span class="field__label">Monto (USD)</span><input class="input" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00"></label>
+      <label class="field"><span class="field__label">Origen</span>
+        <select class="input"><option>Sueldo</option><option>Cobro de cliente</option><option>Otro ingreso</option></select></label>
+      <label class="field"><span class="field__label">Fecha</span><input class="input" type="date" data-today></label>
+      <label class="field"><span class="field__label">Nota (opcional)</span><input class="input" type="text" placeholder="Descripción"></label>
+    </div>
+    <footer class="modal__foot"><button class="btn btn--ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Guardar<span class="pending-chip">Fase 2</span></button></footer>
+  </form>
+</div>
+
+<div class="modal" id="modal-expense" hidden role="dialog" aria-modal="true" aria-labelledby="t-expense">
+  <div class="modal__scrim" data-close></div>
+  <form class="modal__panel glass glass--raised" data-form="Registrar gasto" novalidate>
+    <header class="modal__head"><h2 id="t-expense">Registrar gasto</h2><button class="icon-btn" type="button" data-close aria-label="Cerrar"><span data-icon="x"></span></button></header>
+    <div class="modal__body">
+      <label class="field"><span class="field__label">Monto (USD)</span><input class="input" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00"></label>
+      <label class="field"><span class="field__label">Categoría</span>
+        <select class="input"><option>Alimentos</option><option>Transporte</option><option>Servicios</option><option>Ocio</option><option>Otro</option></select></label>
+      <label class="field"><span class="field__label">Fecha</span><input class="input" type="date" data-today></label>
+      <label class="field"><span class="field__label">Nota (opcional)</span><input class="input" type="text" placeholder="Descripción"></label>
+    </div>
+    <footer class="modal__foot"><button class="btn btn--ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Guardar<span class="pending-chip">Fase 2</span></button></footer>
+  </form>
+</div>
+
+<div class="modal" id="modal-transfer" hidden role="dialog" aria-modal="true" aria-labelledby="t-transfer">
+  <div class="modal__scrim" data-close></div>
+  <form class="modal__panel glass glass--raised" data-form="Transferir a ahorros" novalidate>
+    <header class="modal__head"><h2 id="t-transfer">Transferir a ahorros</h2><button class="icon-btn" type="button" data-close aria-label="Cerrar"><span data-icon="x"></span></button></header>
+    <div class="modal__body">
+      <div class="info-panel"><span data-icon="info"></span><p>Mueve dinero disponible hacia una meta de ahorro. El total no cambia.</p></div>
+      <label class="field"><span class="field__label">Monto (USD)</span><input class="input" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00"></label>
+      <label class="field"><span class="field__label">Meta de destino</span><select class="input" id="transfer-goals"></select></label>
+    </div>
+    <footer class="modal__foot"><button class="btn btn--ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Transferir<span class="pending-chip">Fase 2</span></button></footer>
+  </form>
+</div>
+
+<div class="modal" id="modal-debt" hidden role="dialog" aria-modal="true" aria-labelledby="t-debt">
+  <div class="modal__scrim" data-close></div>
+  <form class="modal__panel glass glass--raised" data-form="Registrar deuda" novalidate>
+    <header class="modal__head"><h2 id="t-debt">Registrar deuda</h2><button class="icon-btn" type="button" data-close aria-label="Cerrar"><span data-icon="x"></span></button></header>
+    <div class="modal__body">
+      <label class="field"><span class="field__label">Acreedor</span><input class="input" type="text" placeholder="¿A quién le debes?"></label>
+      <label class="field"><span class="field__label">Monto total (USD)</span><input class="input" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00"></label>
+      <label class="field"><span class="field__label">Fecha de vencimiento</span><input class="input" type="date"></label>
+      <label class="field"><span class="field__label">Nota (opcional)</span><input class="input" type="text" placeholder="Descripción"></label>
+    </div>
+    <footer class="modal__foot"><button class="btn btn--ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Guardar<span class="pending-chip">Fase 2</span></button></footer>
+  </form>
+</div>
+
+<div class="modal" id="modal-goal" hidden role="dialog" aria-modal="true" aria-labelledby="t-goal">
+  <div class="modal__scrim" data-close></div>
+  <form class="modal__panel glass glass--raised" data-form="Nueva meta" novalidate>
+    <header class="modal__head"><h2 id="t-goal">Nueva meta de ahorro</h2><button class="icon-btn" type="button" data-close aria-label="Cerrar"><span data-icon="x"></span></button></header>
+    <div class="modal__body">
+      <label class="field"><span class="field__label">Nombre</span><input class="input" type="text" placeholder="Ej. Fondo de emergencia"></label>
+      <label class="field"><span class="field__label">Monto objetivo (USD)</span><input class="input" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00"></label>
+      <label class="field"><span class="field__label">Fecha objetivo (opcional)</span><input class="input" type="date"></label>
+    </div>
+    <footer class="modal__foot"><button class="btn btn--ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Crear meta<span class="pending-chip">Fase 2</span></button></footer>
+  </form>
+</div>
+
+<div class="modal" id="modal-income" hidden role="dialog" aria-modal="true" aria-labelledby="t-income">
+  <div class="modal__scrim" data-close></div>
+  <form class="modal__panel glass glass--raised" data-form="Nuevo ingreso" novalidate>
+    <header class="modal__head"><h2 id="t-income">Nuevo ingreso</h2><button class="icon-btn" type="button" data-close aria-label="Cerrar"><span data-icon="x"></span></button></header>
+    <div class="modal__body">
+      <label class="field"><span class="field__label">Concepto</span><input class="input" type="text" placeholder="Ej. Pago de cliente"></label>
+      <label class="field"><span class="field__label">Monto (USD)</span><input class="input" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00"></label>
+      <label class="field"><span class="field__label">Fecha del cobro</span><input class="input" type="date"></label>
+      <label class="field"><span class="field__label">Estado</span>
+        <select class="input"><option>Esperado</option><option>Recibido</option></select></label>
+    </div>
+    <footer class="modal__foot"><button class="btn btn--ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Guardar<span class="pending-chip">Fase 2</span></button></footer>
+  </form>
+</div>
+
+<div class="modal" id="modal-event" hidden role="dialog" aria-modal="true" aria-labelledby="t-event">
+  <div class="modal__scrim" data-close></div>
+  <form class="modal__panel glass glass--raised" data-form="Nuevo recordatorio" novalidate>
+    <header class="modal__head"><h2 id="t-event">Nuevo recordatorio</h2><button class="icon-btn" type="button" data-close aria-label="Cerrar"><span data-icon="x"></span></button></header>
+    <div class="modal__body">
+      <label class="field"><span class="field__label">Título</span><input class="input" type="text" placeholder="Ej. Pagar internet"></label>
+      <label class="field"><span class="field__label">Fecha</span><input class="input" type="date" data-today></label>
+      <label class="field"><span class="field__label">Tipo</span><select class="input"><option>Vencimiento</option><option>Cobro</option></select></label>
+    </div>
+    <footer class="modal__foot"><button class="btn btn--ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Guardar<span class="pending-chip">Fase 2</span></button></footer>
+  </form>
+</div>
+
+<!-- Detalle de registro -->
+<div class="modal" id="modal-detail" hidden role="dialog" aria-modal="true" aria-labelledby="t-detail">
+  <div class="modal__scrim" data-close></div>
+  <div class="modal__panel glass glass--raised">
+    <header class="modal__head"><div><p class="eyebrow" id="detail-kind">Detalle</p><h2 id="t-detail">—</h2></div><button class="icon-btn" type="button" data-close aria-label="Cerrar"><span data-icon="x"></span></button></header>
+    <div class="modal__body">
+      <p class="detail__amount" id="detail-amount"></p>
+      <dl class="detail" id="detail-list"></dl>
+    </div>
+    <footer class="modal__foot">
+      <button class="btn btn--danger" type="button" data-open-modal="modal-confirm" data-confirm-title="Eliminar registro" data-confirm-text="Esta acción se aplicará cuando exista el motor financiero (Fase 2)." data-confirm-action="delete-record" data-confirm-label="Eliminar"><span data-icon="trash-2"></span>Eliminar</button>
+      <button class="btn btn--ghost" type="button" data-pending="Editar registro">Editar<span class="pending-chip">Fase 2</span></button>
+    </footer>
+  </div>
+</div>
+
+<!-- Confirmación -->
+<div class="modal modal--small" id="modal-confirm" hidden role="alertdialog" aria-modal="true" aria-labelledby="t-confirm" aria-describedby="confirm-text">
+  <div class="modal__scrim" data-close></div>
+  <div class="modal__panel glass glass--raised">
+    <div class="confirm__icon" data-icon="alert-triangle"></div>
+    <h2 id="t-confirm">¿Confirmar?</h2>
+    <p class="muted" id="confirm-text"></p>
+    <footer class="modal__foot modal__foot--center"><button class="btn btn--ghost" type="button" data-close>Cancelar</button><button class="btn btn--danger" type="button" id="confirm-ok">Confirmar</button></footer>
+  </div>
+</div>
+
+<!-- Notificaciones -->
+<div class="modal modal--side" id="modal-notifs" hidden role="dialog" aria-modal="true" aria-labelledby="t-notifs">
+  <div class="modal__scrim" data-close></div>
+  <div class="modal__panel glass glass--raised">
+    <header class="modal__head"><h2 id="t-notifs">Notificaciones</h2><button class="icon-btn" type="button" data-close aria-label="Cerrar"><span data-icon="x"></span></button></header>
+    <div class="modal__body"><ul class="list list--roomy" id="notif-list"></ul></div>
+  </div>
+</div>
+
+<!-- Más (móvil) -->
+<div class="modal modal--sheet" id="modal-more" hidden role="dialog" aria-modal="true" aria-labelledby="t-more">
+  <div class="modal__scrim" data-close></div>
+  <div class="modal__panel glass glass--raised">
+    <div class="sheet__grip" aria-hidden="true"></div>
+    <header class="modal__head"><h2 id="t-more">Más secciones</h2><button class="icon-btn" type="button" data-close aria-label="Cerrar"><span data-icon="x"></span></button></header>
+    <nav class="modal__body more-nav" id="more-nav"></nav>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+<script src="js/icons.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/database.js"></script>
+<script src="js/finance-engine.js"></script>
+<script src="js/notifications.js"></script>
+<script src="js/savings.js"></script>
+<script src="js/debts.js"></script>
+<script src="js/incomes.js"></script>
+<script src="js/calendar.js"></script>
+<script src="js/history.js"></script>
+<script src="js/background.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/navigation.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
